@@ -1,14 +1,18 @@
 package com.lods.agent;
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
+@ConfigurationPropertiesScan
+@MapperScan("com.lods.agent.infrastructure.repo.mapper")
+@EnableScheduling
 public class AgentApplication {
 
-    static void main(String[] args) {
+    public static void main(String[] args) {
         SpringApplication.run(AgentApplication.class, args);
-        System.out.println("========================= Agent Init Done =========================");
     }
-
 }

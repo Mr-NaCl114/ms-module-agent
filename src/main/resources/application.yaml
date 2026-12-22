@@ -4,7 +4,6 @@ server:
 spring:
   application:
     name: ms-module-agent
-
   cloud:
     nacos:
       # Nacos 3.3 客户端端口 8848，已映射到宿主机 28848
@@ -12,12 +11,70 @@ spring:
       username: ${MS_NACOS_USERNAME:nacos}
       password: ${MS_NACOS_PASSWORD:7891919}
       discovery:
-        namespace: ${MS_NACOS_NAMESPACE:296e62c6-81e4-44ea-9891-ef3569a17ba5}
+        namespace: ${MS_NACOS_NAMESPACE:MathStreak}
       config:
-        namespace: ${MS_NACOS_NAMESPACE:296e62c6-81e4-44ea-9891-ef3569a17ba5}
+        namespace: ${MS_NACOS_NAMESPACE:MathStreak}
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiDecisionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiResponsesChatAutoConfiguration
+  datasource:
+    hikari:
+      transaction-isolation: TRANSACTION_READ_COMMITTED
 
+  ai:
+    openai:
+      chat:
+        api: responses
+      responses:
+        truncation: disabled
+        parallel-tool-calls: false
+        strict: false
+    session:
+      time-to-live: 30d
+      allow-system-messages: false
+      repository:
+        jdbc:
+          initialize-schema: never
+          continue-on-error: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
   config:
     # 共享配置在前，服务私有配置在后（后者覆盖前者）
     import:
       - optional:nacos:ms-common.yaml?group=DEFAULT_GROUP&refreshEnabled=true
       - optional:nacos:ms-module-agent.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+
+mybatis-plus:
+  mapper-locations: classpath*:com/lods/**/infrastructure/repo/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+ms:
+  agent:
+    session-ttl: 30d
+    run-event-retention: 24h
+    run-deadline: 10m
+    lease-duration: 90s
+    heartbeat-interval: 15s
+    max-model-calls: 8
+    max-tool-calls: 16
+    max-tool-result-chars: 12000
+    context-trigger-ratio: 0.70
+    context-retain-ratio: 0.30
+    provider:
+      allowed-hosts:
+        - api.openai.com
+        - api.deepseek.com
+      enforce-private-ip-block: true
+      allow-http-for-tests: false
