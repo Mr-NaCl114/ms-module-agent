@@ -1,0 +1,42 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: ms-module-agent-test
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+      config:
+        enabled: false
+  ai:
+    openai:
+      api-key: test-only-key
+      chat:
+        api: responses
+    session:
+      time-to-live: 1d
+      allow-system-messages: false
+      repository:
+        jdbc:
+          initialize-schema: never
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+
+mybatis-plus:
+  mapper-locations: classpath*:com/lods/**/infrastructure/repo/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+ms:
+  agent:
+    provider:
+      allowed-hosts:
+        - localhost
+        - 127.0.0.1
+      enforce-private-ip-block: false
+      allow-http-for-tests: true

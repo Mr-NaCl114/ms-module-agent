@@ -1,0 +1,32 @@
+spring:
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+      config:
+        enabled: false
+  ai:
+    openai:
+      api-key: test-only-key
+      chat:
+        api: responses
+    session:
+      repository:
+        jdbc:
+          initialize-schema: never
+  flyway:
+    enabled: true
+
+mybatis-plus:
+  mapper-locations: classpath*:com/lods/**/infrastructure/repo/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+ms:
+  agent:
+    provider:
+      allowed-hosts:
+        - localhost
+        - 127.0.0.1
+      enforce-private-ip-block: false
+      allow-http-for-tests: true
