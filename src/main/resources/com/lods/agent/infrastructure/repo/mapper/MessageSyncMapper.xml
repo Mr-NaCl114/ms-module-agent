@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lods.agent.infrastructure.repo.mapper.MessageSyncMapper">
+
+    <select id="selectDisplayMessages" resultType="com.lods.agent.infrastructure.model.session.MessageSyncRow">
+        SELECT e.seq,
+               e.id              AS event_id,
+               e.message_type    AS message_type,
+               e.message_content AS content,
+               e.synthetic,
+               e.timestamp       AS occurred_at
+        FROM ms_agent_memory_session_event e
+        WHERE e.session_id = #{sessionId}
+          AND e.seq &gt; #{afterSeq}
+          AND e.event_type = 'MESSAGE'
+          AND e.synthetic = 0
+          AND e.message_type IN ('USER', 'ASSISTANT')
+          AND e.message_content IS NOT NULL
+          AND e.message_content &lt;&gt; ''
+        ORDER BY e.seq
+    </select>
+
+    <select id="selectMaxSeq" resultType="long">
+        SELECT COALESCE(MAX(e.seq), 0)
+        FROM ms_agent_memory_session_event e
+        WHERE e.session_id = #{sessionId}
+    </select>
+</mapper>

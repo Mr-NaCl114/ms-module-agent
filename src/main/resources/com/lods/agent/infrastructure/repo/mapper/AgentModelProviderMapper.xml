@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lods.agent.infrastructure.repo.mapper.AgentModelProviderMapper">
+
+    <resultMap id="providerMap"
+               type="com.lods.agent.infrastructure.model.provider.AgentModelProviderRow"
+               autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="scope"
+                property="scope"
+                typeHandler="org.apache.ibatis.type.EnumTypeHandler"/>
+        <result column="reasoning_effort"
+                property="reasoningEffort"
+                typeHandler="com.lods.agent.infrastructure.repo.ReasoningEffortTypeHandler"/>
+    </resultMap>
+
+    <select id="selectGlobalDefault"
+            resultMap="providerMap">
+        SELECT *
+        FROM ms_agent_model_provider
+        WHERE default_key = 'DEFAULT'
+        LIMIT 1
+    </select>
+
+    <select id="selectAvailableForUser"
+            resultMap="providerMap">
+        SELECT *
+        FROM ms_agent_model_provider
+        WHERE (scope = 'GLOBAL' AND default_key = 'DEFAULT')
+           OR (scope = 'USER' AND owner_user_id = #{userId})
+        ORDER BY scope DESC, id ASC
+    </select>
+
+    <select id="selectAvailableById"
+            resultMap="providerMap">
+        SELECT *
+        FROM ms_agent_model_provider
+        WHERE id = #{providerId}
+          AND ((scope = 'GLOBAL' AND default_key = 'DEFAULT')
+            OR (scope = 'USER' AND owner_user_id = #{userId}))
+    </select>
+</mapper>

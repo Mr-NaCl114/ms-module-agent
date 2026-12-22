@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lods.agent.infrastructure.repo.mapper.AgentMemorySessionMapper">
+
+    <insert id="upsertSession">
+        INSERT INTO ms_agent_memory_session (id, created_at, expires_at, metadata)
+        VALUES (#{sessionId}, #{createdAt}, #{expiresAt}, #{metadata})
+        ON DUPLICATE KEY UPDATE
+            expires_at = VALUES(expires_at),
+            metadata = VALUES(metadata)
+    </insert>
+
+    <insert id="insertSessionIfAbsent">
+        INSERT INTO ms_agent_memory_session (id, created_at, expires_at, metadata)
+        VALUES (#{sessionId}, #{createdAt}, #{expiresAt}, #{metadata})
+    </insert>
+
+    <select id="selectSessionById"
+            resultType="com.lods.agent.infrastructure.model.memory.AgentMemorySessionRow">
+        SELECT id, created_at, expires_at, metadata, event_version
+        FROM ms_agent_memory_session
+        WHERE id = #{sessionId}
+    </select>
+
+    <select id="selectSessionsByIndex"
+            resultType="com.lods.agent.infrastructure.model.memory.AgentMemorySessionRow">
+        SELECT s.id, s.created_at, s.expires_at, s.metadata, s.event_version
+        FROM ms_agent_memory_session s
+        JOIN ms_agent_memory_session_index i ON i.session_id = s.id
+        WHERE i.attr_name = #{name}
+          AND i.attr_value = #{value}
+        ORDER BY s.created_at, s.id
+    </select>
+
+    <delete id="deleteSessionIndex">
+        DELETE FROM ms_agent_memory_session_index
+        WHERE session_id = #{sessionId}
+    </delete>
+
+    <insert id="insertSessionIndex">
+        INSERT INTO ms_agent_memory_session_index (session_id, attr_name, attr_value)
+        VALUES (#{sessionId}, #{name}, #{value})
+    </insert>
+
+    <select id="selectExpiredSessionIds" resultType="java.lang.String">
+        SELECT id
+        FROM ms_agent_memory_session
+        WHERE expires_at IS NOT NULL
+          AND expires_at &lt; #{before}
+    </select>
+
+    <delete id="deleteSessionIfExpired">
+        DELETE FROM ms_agent_memory_session
+        WHERE id = #{sessionId}
+          AND expires_at IS NOT NULL
+          AND expires_at &lt; #{before}
+    </delete>
+
+    <delete id="deleteSession">
+        DELETE FROM ms_agent_memory_session
+        WHERE id = #{sessionId}
+    </delete>
+
+    <update id="incrementEventVersion">
+        UPDATE ms_agent_memory_session
+        SET event_version = event_version + 1
+        WHERE id = #{sessionId}
+    </update>
+
+    <update id="decrementEventVersion">
+        UPDATE ms_agent_memory_session
+        SET event_version = event_version - 1
+        WHERE id = #{sessionId}
+    </update>
+
+    <update id="casIncrementEventVersion">
+        UPDATE ms_agent_memory_session
+        SET event_version = event_version + 1
+        WHERE id = #{sessionId}
+          AND event_version = #{expectedVersion}
+    </update>
+
+    <select id="selectEventVersion" resultType="java.lang.Long">
+        SELECT event_version
+        FROM ms_agent_memory_session
+        WHERE id = #{sessionId}
+    </select>
+
+    <select id="selectEventOwner" resultType="java.lang.String">
+        SELECT session_id
+        FROM ms_agent_memory_session_event
+        WHERE id = #{eventId}
+    </select>
+
+    <select id="selectEventIds" resultType="java.lang.String">
+        SELECT id
+        FROM ms_agent_memory_session_event
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <insert id="insertEvent">
+        INSERT INTO ms_agent_memory_session_event
+            (id, session_id, timestamp, event_type, message_type, message_content,
+             payload, synthetic, metadata)
+        VALUES
+            (#{event.id}, #{event.sessionId}, #{event.timestamp}, #{event.eventType},
+             #{event.messageType}, #{event.messageContent}, #{event.payload},
+             #{event.synthetic}, #{event.metadata})
+    </insert>
+
+    <insert id="insertEvents">
+        INSERT INTO ms_agent_memory_session_event
+            (id, session_id, timestamp, event_type, message_type, message_content,
+             payload, synthetic, metadata)
+        VALUES
+        <foreach collection="events" item="event" separator=",">
+            (#{event.id}, #{event.sessionId}, #{event.timestamp}, #{event.eventType},
+             #{event.messageType}, #{event.messageContent}, #{event.payload},
+             #{event.synthetic}, #{event.metadata})
+        </foreach>
+    </insert>
+
+    <select id="selectEventsBySession"
+            resultType="com.lods.agent.infrastructure.model.memory.AgentMemoryEventRow">
+        SELECT seq, id, session_id, timestamp, event_type, message_type, message_content,
+               payload, synthetic, metadata
+        FROM ms_agent_memory_session_event
+        WHERE session_id = #{sessionId}
+        ORDER BY seq
+    </select>
+</mapper>
