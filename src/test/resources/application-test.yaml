@@ -1,0 +1,20 @@
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  ai:
+    openai:
+      api-key: test-key
+      base-url: http://127.0.0.1:9
+      chat:
+        api: responses
+    session:
+      repository:
+        jdbc:
+          initialize-schema: never
+          continue-on-error: false
+
+ms:
+  agent:
+    sse-heartbeat-interval: 1s

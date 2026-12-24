@@ -4,20 +4,54 @@ server:
 spring:
   application:
     name: ms-module-agent
+  datasource:
+    url: jdbc:mysql://${MS_MYSQL_HOST:127.0.0.1}:${MS_MYSQL_PORT:23306}/${MS_AGENT_DB_NAME:ms_agent}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
+    username: ${MS_DB_USERNAME:root}
+    password: ${MS_DB_PASSWORD:7891919}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+  ai:
+    openai:
+      base-url: ${MS_AI_BASE_URL:https://api.deepseek.com/v1}
+      api-key: ${MS_AI_API_KEY:sk-b411ebff129248a69adf84072d85b9e7}
+      chat:
+        api: responses
+      responses:
+        model: ${MS_AI_MODEL:deepseek-flash}
+        max-output-tokens: ${MS_AI_MAX_OUTPUT_TOKENS:2000}
+        truncation: disabled
+        parallel-tool-calls: false
+        strict: false
+    session:
+      time-to-live: ${MS_AGENT_SESSION_TTL:30d}
+      allow-system-messages: false
+      repository:
+        jdbc:
+          initialize-schema: never
+          continue-on-error: false
 
-  cloud:
-    nacos:
-      # Nacos 3.3 客户端端口 8848，已映射到宿主机 28848
-      server-addr: ${MS_NACOS_ADDR:127.0.0.1:28848}
-      username: ${MS_NACOS_USERNAME:nacos}
-      password: ${MS_NACOS_PASSWORD:7891919}
-      discovery:
-        namespace: ${MS_NACOS_NAMESPACE:296e62c6-81e4-44ea-9891-ef3569a17ba5}
-      config:
-        namespace: ${MS_NACOS_NAMESPACE:296e62c6-81e4-44ea-9891-ef3569a17ba5}
-
-  config:
-    # 共享配置在前，服务私有配置在后（后者覆盖前者）
-    import:
-      - optional:nacos:ms-common.yaml?group=DEFAULT_GROUP&refreshEnabled=true
-      - optional:nacos:ms-module-agent.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+# TODO:全局配置不入库但写入类，提供个人配置并入库
+ms:
+  agent:
+    run-event-retention: ${MS_AGENT_RUN_EVENT_RETENTION:24h}
+    sse-heartbeat-interval: ${MS_AGENT_SSE_HEARTBEAT_INTERVAL:15s}
+    executor:
+      core-size: ${MS_AGENT_EXECUTOR_CORE_SIZE:2}
+      max-size: ${MS_AGENT_EXECUTOR_MAX_SIZE:8}
+      queue-capacity: ${MS_AGENT_EXECUTOR_QUEUE_CAPACITY:64}
+    definition:
+      agent-code: ${MS_AGENT_CODE:math-assistant}
+      system-prompt: ${MS_AGENT_SYSTEM_PROMPT:你是 MathStreak 的数学学习助手。请准确、简洁地回答用户问题，并在需要时使用提供的工具。}
+      tool-prompt: ${MS_AGENT_TOOL_PROMPT:工具只用于获取确定性的辅助信息；不得编造工具结果。}
+      demo-tool-enabled: ${MS_AGENT_DEMO_TOOL_ENABLED:true}

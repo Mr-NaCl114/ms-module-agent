@@ -1,14 +1,18 @@
 package com.lods.agent;
 
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 @SpringBootApplication
+@MapperScan("com.lods.agent.infrastructure.repo.mapper")
+@ConfigurationPropertiesScan
 public class AgentApplication {
 
     static void main(String[] args) {
         SpringApplication.run(AgentApplication.class, args);
-        System.out.println("========================= Agent Init Done =========================");
+        System.out.println("\n========================= Agent Init Done =========================\n");
     }
 
 }
