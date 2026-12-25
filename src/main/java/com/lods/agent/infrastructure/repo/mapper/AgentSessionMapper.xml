@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lods.agent.infrastructure.repo.mapper.AgentSessionMapper">
+
+    <update id="activateRun">
+        UPDATE ms_agent_session
+           SET active_run_id = #{runId},
+               version = version + 1,
+               updated_at = #{updatedAt}
+         WHERE id = #{sessionId}
+           AND owner_user_id = #{ownerUserId}
+           AND status = 'ACTIVE'
+           AND active_run_id IS NULL
+    </update>
+
+    <update id="releaseRun">
+        UPDATE ms_agent_session
+           SET active_run_id = NULL,
+               version = version + 1,
+               updated_at = #{updatedAt}
+         WHERE id = #{sessionId}
+           AND active_run_id = #{runId}
+    </update>
+
+</mapper>

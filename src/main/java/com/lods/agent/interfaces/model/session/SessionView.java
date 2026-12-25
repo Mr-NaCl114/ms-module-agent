@@ -15,7 +15,7 @@ import java.time.Instant;
 @ToString
 public class SessionView {
     private String id;
-    private Long ownerUserId;
+    private String ownerUserId;
     private String agentCode;
     private String status;
     private String activeRunId;

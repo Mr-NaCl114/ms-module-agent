@@ -1,42 +1,40 @@
 package com.lods.agent.domain.service.turn;
 
 import com.lods.agent.domain.exception.AgentErrorCode;
-import com.lods.agent.domain.exception.AgentException;
-import com.lods.agent.domain.model.turn.*;
+import com.lods.agent.domain.model.turn.AgentTurn;
+import com.lods.agent.domain.model.turn.AgentTurnStatusCommand;
+import com.lods.agent.domain.model.turn.AssignAgentTurnRunCommand;
+import com.lods.agent.domain.model.turn.CreateAgentTurnCommand;
 import com.lods.agent.domain.port.AgentTurnRepository;
 import com.lods.agent.model.turn.TurnStatus;
+import com.lods.types.error.ProjectException;
+import com.lods.util.SnowflakeId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
- * 轮次原子领域规则，负责创建幂等轮次和推进状态。
+ * 轮次原子领域规则，负责创建轮次和推进状态。
  */
 @Service
 @RequiredArgsConstructor
 public class AgentTurnDomainService {
 
     private final AgentTurnRepository turnRepository;
+    private final Clock clock;
 
     public AgentTurn create(CreateAgentTurnCommand command) {
         AgentTurn turn = AgentTurn.builder()
-                .id(UUID.randomUUID().toString())
+                .id(SnowflakeId.nextId())
                 .sessionId(command.getSessionId())
-                .idempotencyKey(command.getIdempotencyKey())
-                .requestHash(command.getRequestHash())
                 .content(command.getContent())
                 .status(TurnStatus.ACCEPTED)
                 .version(0)
-                .createdAt(Instant.now())
+                .createdAt(clock.instant())
                 .build();
         return turnRepository.insert(turn);
-    }
-
-    public Optional<AgentTurn> findByIdempotency(AgentTurnIdempotencyQuery query) {
-        return turnRepository.findByIdempotency(query);
     }
 
     public Optional<AgentTurn> findById(String turnId) {
@@ -45,13 +43,13 @@ public class AgentTurnDomainService {
 
     public void assignRun(AssignAgentTurnRunCommand command) {
         if (!turnRepository.assignRun(command)) {
-            throw new AgentException(AgentErrorCode.RUN_STATE_INVALID);
+            throw ProjectException.of(AgentErrorCode.RUN_STATE_INVALID);
         }
     }
 
     public void updateStatus(AgentTurnStatusCommand command) {
         if (!turnRepository.updateStatus(command)) {
-            throw new AgentException(AgentErrorCode.RUN_NOT_FOUND);
+            throw ProjectException.of(AgentErrorCode.RUN_NOT_FOUND);
         }
     }
 }

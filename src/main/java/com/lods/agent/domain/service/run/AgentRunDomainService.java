@@ -1,18 +1,19 @@
 package com.lods.agent.domain.service.run;
 
 import com.lods.agent.domain.exception.AgentErrorCode;
-import com.lods.agent.domain.exception.AgentException;
 import com.lods.agent.domain.model.run.AgentRun;
 import com.lods.agent.domain.model.run.AgentRunClaimCommand;
 import com.lods.agent.domain.model.run.AgentRunTransitionCommand;
 import com.lods.agent.domain.model.run.CreateAgentRunCommand;
 import com.lods.agent.domain.port.AgentRunRepository;
 import com.lods.agent.model.run.RunState;
+import com.lods.types.error.ProjectException;
+import com.lods.util.SnowflakeId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Instant;
-import java.util.UUID;
 
 /**
  * 运行聚合领域规则，负责创建、领取、合法迁移和终态原因。
@@ -22,11 +23,12 @@ import java.util.UUID;
 public class AgentRunDomainService {
 
     private final AgentRunRepository runRepository;
+    private final Clock clock;
 
     public AgentRun create(CreateAgentRunCommand command) {
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         AgentRun run = AgentRun.builder()
-                .id(UUID.randomUUID().toString())
+                .id(SnowflakeId.nextId())
                 .sessionId(command.getSessionId())
                 .turnId(command.getTurnId())
                 .state(RunState.ACCEPTED)
@@ -40,21 +42,21 @@ public class AgentRunDomainService {
 
     public AgentRun requireById(String runId) {
         return runRepository.findById(runId)
-                .orElseThrow(() -> new AgentException(AgentErrorCode.RUN_NOT_FOUND));
+                .orElseThrow(() -> ProjectException.of(AgentErrorCode.RUN_NOT_FOUND));
     }
 
     public void claim(AgentRunClaimCommand command) {
         if (!runRepository.claimAccepted(command)) {
-            throw new AgentException(AgentErrorCode.RUN_STATE_INVALID);
+            throw ProjectException.of(AgentErrorCode.RUN_STATE_INVALID);
         }
     }
 
     public void transition(AgentRunTransitionCommand command) {
         if (!isAllowed(command.getExpectedState(), command.getTargetState())) {
-            throw new AgentException(AgentErrorCode.RUN_STATE_INVALID);
+            throw ProjectException.of(AgentErrorCode.RUN_STATE_INVALID);
         }
         if (!runRepository.transition(command)) {
-            throw new AgentException(AgentErrorCode.RUN_STATE_INVALID);
+            throw ProjectException.of(AgentErrorCode.RUN_STATE_INVALID);
         }
     }
 

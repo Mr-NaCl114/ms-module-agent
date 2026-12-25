@@ -17,4 +17,5 @@ public class AgentRunClaimCommand {
     private String runId;
     private String ownerInstance;
     private Instant leaseUntil;
+    private Instant occurredAt;
 }

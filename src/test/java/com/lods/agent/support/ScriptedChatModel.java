@@ -18,9 +18,19 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 测试用确定性 ChatModel：首轮请求 demo_echo 工具，收到工具结果后返回最终文本。
+ * 测试用确定性 ChatModel：首轮请求测试桩工具，收到工具结果后返回最终文本。
  */
 public class ScriptedChatModel implements ChatModel {
+
+    private final boolean requestTool;
+
+    public ScriptedChatModel() {
+        this(true);
+    }
+
+    public ScriptedChatModel(boolean requestTool) {
+        this.requestTool = requestTool;
+    }
 
     @Override
     public ChatOptions getOptions() {
@@ -38,6 +48,9 @@ public class ScriptedChatModel implements ChatModel {
     }
 
     private ChatResponse responseFor(Prompt prompt) {
+        if (!requestTool) {
+            return textResponse("直接回答", FinishReasonCategory.COMPLETED, "stop");
+        }
         boolean hasToolResult = prompt.getInstructions().stream()
                 .anyMatch(message -> message instanceof ToolResponseMessage);
         if (hasToolResult) {
@@ -46,7 +59,7 @@ public class ScriptedChatModel implements ChatModel {
         AssistantMessage.ToolCall toolCall = new AssistantMessage.ToolCall(
                 "call_1",
                 "function",
-                "demo_echo",
+                TestEchoTool.TOOL_NAME,
                 "{\"text\":\"hello\"}");
         AssistantMessage assistant = AssistantMessage.builder()
                 .content("")

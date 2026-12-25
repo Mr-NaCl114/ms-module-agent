@@ -1,4 +1,8 @@
 spring:
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
   flyway:
     enabled: true
     locations: classpath:db/migration

@@ -11,5 +11,12 @@ public enum RunState {
     COMPLETED,
     FAILED,
     CANCELLED,
-    INTERRUPTED
+    INTERRUPTED;
+
+    public boolean isTerminal() {
+        return this == COMPLETED
+                || this == FAILED
+                || this == CANCELLED
+                || this == INTERRUPTED;
+    }
 }

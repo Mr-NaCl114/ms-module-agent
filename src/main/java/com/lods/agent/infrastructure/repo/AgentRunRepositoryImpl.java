@@ -10,7 +10,6 @@ import com.lods.agent.infrastructure.repo.mapper.AgentRunMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -38,12 +37,11 @@ public class AgentRunRepositoryImpl implements AgentRunRepository {
 
     @Override
     public boolean claimAccepted(AgentRunClaimCommand command) {
-        Instant now = Instant.now();
         return mapper.claimAccepted(
                 command.getRunId(),
                 command.getOwnerInstance(),
                 command.getLeaseUntil(),
-                now) == 1;
+                command.getOccurredAt()) == 1;
     }
 
     @Override
@@ -54,6 +52,6 @@ public class AgentRunRepositoryImpl implements AgentRunRepository {
                 command.getTargetState().name(),
                 command.getErrorCode(),
                 command.getErrorMessage(),
-                Instant.now()) == 1;
+                command.getOccurredAt()) == 1;
     }
 }

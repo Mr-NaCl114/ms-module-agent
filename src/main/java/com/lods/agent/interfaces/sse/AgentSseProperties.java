@@ -1,5 +1,6 @@
 package com.lods.agent.interfaces.sse;
 
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
@@ -11,7 +12,7 @@ import java.time.Duration;
 public record AgentSseProperties(Duration sseHeartbeatInterval) {
 
     public AgentSseProperties {
-        if (sseHeartbeatInterval == null) {
+        if (ObjectUtils.isEmpty(sseHeartbeatInterval)) {
             sseHeartbeatInterval = Duration.ofSeconds(15);
         }
     }

@@ -16,7 +16,6 @@ import java.util.Map;
 @EqualsAndHashCode
 @ToString
 public class RunEventResult {
-    private String eventId;
     private String runId;
     private Long seq;
     private RunEventType type;

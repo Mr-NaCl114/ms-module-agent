@@ -1,16 +1,17 @@
 package com.lods.agent.application.model.run;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * 可序列化的运行事件数据载荷。
  */
-@Getter
+@Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode
-@ToString
 public class RunEventPayload {
     private String delta;
     private String toolName;

@@ -33,6 +33,5 @@ public class AgentProperties {
         private String agentCode = "math-assistant";
         private String systemPrompt = "你是 MathStreak 的数学学习助手。";
         private String toolPrompt = "只使用工具返回的事实，不得编造工具结果。";
-        private Boolean demoToolEnabled = true;
     }
 }

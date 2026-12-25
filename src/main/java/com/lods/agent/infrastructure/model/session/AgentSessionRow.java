@@ -1,5 +1,6 @@
 package com.lods.agent.infrastructure.model.session;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Getter;
@@ -16,7 +17,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @TableName("ms_agent_session")
 public class AgentSessionRow {
-    @TableId
+    @TableId(type = IdType.INPUT)
     private String id;
     private Long ownerUserId;
     private String agentCode;

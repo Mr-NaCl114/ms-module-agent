@@ -1,17 +1,13 @@
 package com.lods.agent.application.service.run;
 
-import com.lods.agent.application.assembler.ApplicationAssembler;
 import com.lods.agent.application.model.run.*;
-import com.lods.agent.application.port.AgentJsonCodecPort;
 import com.lods.agent.application.port.AgentRunEventBrokerPort;
-import com.lods.agent.domain.model.run.AgentRunEvent;
 import com.lods.agent.domain.model.run.AgentRunEventCursorQuery;
-import com.lods.agent.domain.model.run.AppendAgentRunEventCommand;
 import com.lods.agent.domain.service.run.AgentRunEventDomainService;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -27,34 +23,29 @@ import java.util.function.Consumer;
 public class AgentRunEventApplicationService {
 
     private final AgentRunEventDomainService eventDomainService;
+    private final AgentRunEventMutationService eventMutationService;
+    private final AgentRunEventResultFactory resultFactory;
     private final AgentRunQueryService runQueryService;
-    private final AgentJsonCodecPort codecPort;
     private final AgentRunEventBrokerPort brokerPort;
-    private final ApplicationAssembler assembler;
 
     public RunEventResult append(AppendRunEventCommand command) {
-        RunEventPayload payload = command.getPayload() == null
-                ? new RunEventPayload()
-                : command.getPayload();
-        AgentRunEvent event = eventDomainService.append(AppendAgentRunEventCommand.builder()
-                .runId(command.getRunId())
-                .type(command.getType())
-                .payload(codecPort.encode(payload))
-                .occurredAt(Instant.now())
-                .build());
-        RunEventResult result = toResult(event);
-        brokerPort.publish(result);
+        RunEventResult result = eventMutationService.append(command);
+        publish(result);
         return result;
     }
 
+    public void publish(RunEventResult result) {
+        brokerPort.publish(result);
+    }
+
     public List<RunEventResult> replay(RunEventCursorQuery query) {
-        long afterSeq = query.getAfterSeq() == null ? 0L : query.getAfterSeq();
+        long afterSeq = ObjectUtils.defaultIfNull(query.getAfterSeq(), 0L);
         return eventDomainService.findAfter(AgentRunEventCursorQuery.builder()
                         .runId(query.getRunId())
                         .afterSeq(afterSeq)
                         .build())
                 .stream()
-                .map(this::toResult)
+                .map(resultFactory::create)
                 .toList();
     }
 
@@ -65,12 +56,12 @@ public class AgentRunEventApplicationService {
                 .runId(query.getRunId())
                 .ownerUserId(query.getOwnerUserId())
                 .build());
-        long initialCursor = query.getAfterSeq() == null ? 0L : query.getAfterSeq();
+        long initialCursor = ObjectUtils.defaultIfNull(query.getAfterSeq(), 0L);
         AtomicLong deliveredSeq = new AtomicLong(initialCursor);
         AtomicBoolean replaying = new AtomicBoolean(true);
         Queue<RunEventResult> liveBuffer = new ConcurrentLinkedQueue<>();
         Consumer<RunEventResult> deduplicated = event -> {
-            if (event.getSeq() == null) {
+            if (ObjectUtils.isEmpty(event.getSeq())) {
                 listener.accept(event);
                 return;
             }
@@ -104,12 +95,5 @@ public class AgentRunEventApplicationService {
             deduplicated.accept(buffered);
         }
         return subscription;
-    }
-
-    private RunEventResult toResult(AgentRunEvent event) {
-        return assembler.toRunEventResult(event)
-                .toBuilder()
-                .data(codecPort.decode(event.getPayload()))
-                .build();
     }
 }

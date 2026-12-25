@@ -19,7 +19,6 @@ import java.time.Instant;
 public class AgentRunEventRow {
     @TableId(type = IdType.AUTO)
     private Long id;
-    private String eventId;
     private String runId;
     private Long seq;
     private String type;

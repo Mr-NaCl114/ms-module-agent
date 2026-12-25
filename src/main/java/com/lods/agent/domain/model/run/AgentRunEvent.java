@@ -15,7 +15,6 @@ import java.time.Instant;
 @EqualsAndHashCode
 @ToString
 public class AgentRunEvent {
-    private String eventId;
     private String runId;
     private Long seq;
     private RunEventType type;

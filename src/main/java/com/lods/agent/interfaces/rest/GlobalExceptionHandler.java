@@ -6,6 +6,7 @@ import com.lods.types.error.ProjectException;
 import com.lods.types.response.BaseResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -62,7 +63,7 @@ public class GlobalExceptionHandler {
         String message = exception.getConstraintViolations().stream()
                 .findFirst()
                 .map(ConstraintViolation::getMessage)
-                .filter(value -> !value.isBlank())
+                .filter(StringUtils::isNotBlank)
                 .orElse("参数不合法");
         return response(AgentErrorCode.PARAMETER_INVALID, message);
     }
@@ -110,7 +111,7 @@ public class GlobalExceptionHandler {
         return bindingResult.getFieldErrors().stream()
                 .findFirst()
                 .map(DefaultMessageSourceResolvable::getDefaultMessage)
-                .filter(message -> !message.isBlank())
+                .filter(StringUtils::isNotBlank)
                 .orElse(AgentErrorCode.PARAMETER_INVALID.message());
     }
 

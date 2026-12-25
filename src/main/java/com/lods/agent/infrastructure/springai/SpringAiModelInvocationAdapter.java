@@ -7,19 +7,21 @@ import com.lods.agent.core.model.model.AgentModelInvocationCommand;
 import com.lods.agent.core.model.model.AgentModelResponse;
 import com.lods.agent.core.model.model.AgentModelUsage;
 import com.lods.agent.core.port.AgentModelInvocationPort;
-import com.lods.agent.infrastructure.model.tool.DemoEchoRequest;
+import com.lods.beans.tool.FunctionToolRegistrar;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientMessageAggregator;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.session.advisor.SessionAdvisors;
-import org.springframework.ai.tool.ToolCallback;
-import org.springframework.ai.tool.function.FunctionToolCallback;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -32,17 +34,22 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
 
     private static final Duration STREAM_TIMEOUT = Duration.ofMinutes(2);
 
+    public static final String SESSION_ID_KEY = "agent.sessionId";
+    public static final String RUN_ID_KEY = "agent.runId";
+    public static final String EVENT_SINK_KEY = "agent.eventSink";
+
     private final ChatClient chatClient;
+    private final FunctionToolRegistrar functionToolRegistrar;
+    private final Clock clock;
 
     @Override
     public AgentModelResponse invoke(AgentModelInvocationCommand command) {
         var request = chatClient.prompt()
                 .system(command.getSystemPrompt())
                 .user(command.getUserInput())
-                    .advisors(SessionAdvisors.session(command.getSessionId()));
-        if (Boolean.TRUE.equals(command.getDemoToolEnabled())) {
-            request.tools(demoEchoCallback(command));
-        }
+                .advisors(SessionAdvisors.session(command.getSessionId()))
+                .tools(functionToolRegistrar)
+                .toolContext(toolContext(command));
 
         AtomicReference<ChatClientResponse> aggregated = new AtomicReference<>();
         new ChatClientMessageAggregator().aggregateChatClientResponse(
@@ -53,7 +60,8 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
                 .blockLast(STREAM_TIMEOUT);
 
         ChatClientResponse finalResponse = aggregated.get();
-        if (finalResponse == null || finalResponse.chatResponse() == null) {
+        if (ObjectUtils.isEmpty(finalResponse)
+                || ObjectUtils.isEmpty(finalResponse.chatResponse())) {
             return AgentModelResponse.builder()
                     .text("")
                     .finishReason(AgentModelFinishReason.OTHER)
@@ -63,38 +71,42 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
         return toModelResponse(finalResponse.chatResponse());
     }
 
-    private ToolCallback demoEchoCallback(AgentModelInvocationCommand command) {
-        DemoEchoFunction function =
-                new DemoEchoFunction(command.getSessionId(), command.getRunId(), command.getEventSink());
-        return FunctionToolCallback.builder("demo_echo", function)
-                .description("只读回显工具，接收 text 并返回截断后的结构化文本结果。")
-                .inputType(DemoEchoRequest.class)
-                .build();
+    private Map<String, Object> toolContext(AgentModelInvocationCommand command) {
+        Map<String, Object> toolContext = new HashMap<>();
+        toolContext.put(SESSION_ID_KEY, command.getSessionId());
+        toolContext.put(RUN_ID_KEY, command.getRunId());
+        if (ObjectUtils.isNotEmpty(command.getEventSink())) {
+            toolContext.put(EVENT_SINK_KEY, command.getEventSink());
+        }
+        return toolContext;
     }
 
     private void emitTextDelta(
             AgentModelInvocationCommand command,
             ChatClientResponse response) {
-        if (command.getEventSink() == null || response.chatResponse() == null) {
+        if (!ObjectUtils.allNotNull(command.getEventSink(), response.chatResponse())) {
             return;
         }
         for (var generation : response.chatResponse().getResults()) {
-            String text = generation.getOutput() == null ? null : generation.getOutput().getText();
-            if (text == null || text.isEmpty()) {
+            String text = ObjectUtils.isEmpty(generation.getOutput())
+                    ? null
+                    : generation.getOutput().getText();
+            if (StringUtils.isEmpty(text)) {
                 continue;
             }
             command.getEventSink().emit(AgentCoreEvent.builder()
                     .sessionId(command.getSessionId())
                     .runId(command.getRunId())
                     .type(AgentCoreEventType.MODEL_TEXT_DELTA)
-                    .occurredAt(Instant.now())
+                    .occurredAt(clock.instant())
                     .delta(text)
                     .build());
         }
     }
 
     private AgentModelResponse toModelResponse(ChatResponse response) {
-        if (response.getResult() == null || response.getResult().getOutput() == null) {
+        if (ObjectUtils.isEmpty(response.getResult())
+                || ObjectUtils.isEmpty(response.getResult().getOutput())) {
             return AgentModelResponse.builder()
                     .text("")
                     .finishReason(AgentModelFinishReason.OTHER)
@@ -102,8 +114,9 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
                     .build();
         }
         String text = response.getResult().getOutput().getText();
-        String category = response.getResult().getMetadata() == null
-                || response.getResult().getMetadata().getFinishReasonCategory() == null
+        String category = ObjectUtils.isEmpty(response.getResult().getMetadata())
+                || ObjectUtils.isEmpty(
+                        response.getResult().getMetadata().getFinishReasonCategory())
                 ? "OTHER"
                 : response.getResult().getMetadata().getFinishReasonCategory().name();
         AgentModelFinishReason finishReason = switch (category) {
@@ -113,7 +126,7 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
             default -> AgentModelFinishReason.OTHER;
         };
         return AgentModelResponse.builder()
-                .text(text == null ? "" : text)
+                .text(StringUtils.defaultString(text))
                 .finishReason(finishReason)
                 .usage(toUsage(response))
                 .detail(finishReason == AgentModelFinishReason.OTHER
@@ -123,14 +136,16 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
     }
 
     private AgentModelUsage toUsage(ChatResponse response) {
-        if (response.getMetadata() == null || response.getMetadata().getUsage() == null) {
+        if (ObjectUtils.isEmpty(response.getMetadata())
+                || ObjectUtils.isEmpty(response.getMetadata().getUsage())) {
             return null;
         }
         var usage = response.getMetadata().getUsage();
         Integer prompt = usage.getPromptTokens();
         Integer completion = usage.getCompletionTokens();
         Integer total = usage.getTotalTokens();
-        if (total == null && prompt != null && completion != null) {
+        if (ObjectUtils.isEmpty(total)
+                && ObjectUtils.allNotNull(prompt, completion)) {
             total = prompt + completion;
         }
         return AgentModelUsage.builder()

@@ -10,7 +10,7 @@ import com.lods.agent.core.model.model.AgentModelResponse;
 import com.lods.agent.core.port.AgentModelInvocationPort;
 import lombok.RequiredArgsConstructor;
 
-import java.time.Instant;
+import java.time.Clock;
 
 /**
  * 单次执行片段内核：推进模型端口、发出内核事件并返回结构化结局。
@@ -20,13 +20,14 @@ public class AgentExecutionEngine {
 
     private final AgentModelInvocationPort modelInvocationPort;
     private final CompletionPolicy completionPolicy;
+    private final Clock clock;
 
     public AgentExecutionOutcome execute(AgentExecutionCommand command) {
         emit(command, AgentCoreEvent.builder()
                 .sessionId(command.getSessionId())
                 .runId(command.getRunId())
                 .type(AgentCoreEventType.MODEL_CALL_STARTED)
-                .occurredAt(Instant.now())
+                .occurredAt(clock.instant())
                 .build());
         try {
             AgentModelInvocationCommand invocation = AgentModelInvocationCommand.builder()
@@ -35,7 +36,6 @@ public class AgentExecutionEngine {
                     .userInput(command.getUserInput())
                     .systemPrompt(command.getSystemPrompt())
                     .toolPrompt(command.getToolPrompt())
-                    .demoToolEnabled(command.getDemoToolEnabled())
                     .eventSink(command.getEventSink())
                     .build();
 
@@ -47,7 +47,7 @@ public class AgentExecutionEngine {
                         .sessionId(command.getSessionId())
                         .runId(command.getRunId())
                         .type(AgentCoreEventType.MODEL_COMPLETED)
-                        .occurredAt(Instant.now())
+                        .occurredAt(clock.instant())
                         .finalText(outcome.getFinalText())
                         .usage(outcome.getUsage())
                         .build());
@@ -56,7 +56,7 @@ public class AgentExecutionEngine {
                         .sessionId(command.getSessionId())
                         .runId(command.getRunId())
                         .type(AgentCoreEventType.MODEL_FAILED)
-                        .occurredAt(Instant.now())
+                        .occurredAt(clock.instant())
                         .errorCode(outcome.getErrorCode())
                         .errorMessage(outcome.getErrorMessage())
                         .usage(outcome.getUsage())
@@ -64,12 +64,20 @@ public class AgentExecutionEngine {
             }
             return outcome;
         } catch (RuntimeException exception) {
-            String message = safeMessage(exception);
+            Throwable root = exception;
+            while (root.getCause() != null && root.getCause() != root) {
+                root = root.getCause();
+            }
+            String message = root.getMessage();
+            if (message == null || message.isBlank()) {
+                message = exception.getClass().getSimpleName();
+            }
+            message = message.length() <= 500 ? message : message.substring(0, 500);
             emit(command, AgentCoreEvent.builder()
                     .sessionId(command.getSessionId())
                     .runId(command.getRunId())
                     .type(AgentCoreEventType.MODEL_FAILED)
-                    .occurredAt(Instant.now())
+                    .occurredAt(clock.instant())
                     .errorCode("MODEL_CALL_FAILED")
                     .errorMessage(message)
                     .build());
@@ -87,15 +95,4 @@ public class AgentExecutionEngine {
         }
     }
 
-    private String safeMessage(RuntimeException exception) {
-        Throwable root = exception;
-        while (root.getCause() != null && root.getCause() != root) {
-            root = root.getCause();
-        }
-        String message = root.getMessage();
-        if (message == null || message.isBlank()) {
-            message = exception.getClass().getSimpleName();
-        }
-        return message.length() <= 500 ? message : message.substring(0, 500);
-    }
 }

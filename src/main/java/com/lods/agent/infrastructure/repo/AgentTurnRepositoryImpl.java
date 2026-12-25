@@ -1,7 +1,6 @@
 package com.lods.agent.infrastructure.repo;
 
 import com.lods.agent.domain.model.turn.AgentTurn;
-import com.lods.agent.domain.model.turn.AgentTurnIdempotencyQuery;
 import com.lods.agent.domain.model.turn.AgentTurnStatusCommand;
 import com.lods.agent.domain.model.turn.AssignAgentTurnRunCommand;
 import com.lods.agent.domain.port.AgentTurnRepository;
@@ -39,14 +38,6 @@ public class AgentTurnRepositoryImpl implements AgentTurnRepository {
     }
 
     @Override
-    public Optional<AgentTurn> findByIdempotency(AgentTurnIdempotencyQuery query) {
-        return Optional.ofNullable(mapper.findByIdempotency(
-                        query.getSessionId(),
-                        query.getIdempotencyKey()))
-                .map(assembler::toDomain);
-    }
-
-    @Override
     public boolean assignRun(AssignAgentTurnRunCommand command) {
         return mapper.assignRun(command.getTurnId(), command.getRunId()) == 1;
     }
@@ -55,7 +46,7 @@ public class AgentTurnRepositoryImpl implements AgentTurnRepository {
     public boolean updateStatus(AgentTurnStatusCommand command) {
         Instant finishedAt = command.getStatus() == TurnStatus.COMPLETED
                 || command.getStatus() == TurnStatus.FAILED
-                ? Instant.now()
+                ? command.getOccurredAt()
                 : null;
         return mapper.updateStatus(
                 command.getTurnId(),

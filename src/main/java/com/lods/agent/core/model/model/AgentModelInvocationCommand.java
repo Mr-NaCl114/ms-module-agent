@@ -18,6 +18,5 @@ public class AgentModelInvocationCommand {
     private String userInput;
     private String systemPrompt;
     private String toolPrompt;
-    private Boolean demoToolEnabled;
     private AgentEventSink eventSink;
 }

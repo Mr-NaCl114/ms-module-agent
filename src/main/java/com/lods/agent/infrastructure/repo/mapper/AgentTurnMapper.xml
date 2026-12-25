@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lods.agent.infrastructure.repo.mapper.AgentTurnMapper">
+
+    <update id="assignRun">
+        UPDATE ms_agent_turn
+           SET run_id = #{runId},
+               version = version + 1
+         WHERE id = #{turnId}
+           AND run_id IS NULL
+    </update>
+
+    <update id="updateStatus">
+        UPDATE ms_agent_turn
+           SET status = #{status},
+               response_text = #{responseText},
+               error_code = #{errorCode},
+               finished_at = #{finishedAt},
+               version = version + 1
+         WHERE id = #{turnId}
+    </update>
+
+</mapper>

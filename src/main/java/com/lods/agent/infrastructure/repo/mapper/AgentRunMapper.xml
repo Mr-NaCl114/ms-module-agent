@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lods.agent.infrastructure.repo.mapper.AgentRunMapper">
+
+    <update id="claimAccepted">
+        UPDATE ms_agent_run
+           SET state = 'PREPARING',
+               owner_instance = #{ownerInstance},
+               lease_until = #{leaseUntil},
+               version = version + 1,
+               updated_at = #{updatedAt}
+         WHERE id = #{runId}
+           AND state = 'ACCEPTED'
+    </update>
+
+    <update id="transition">
+        UPDATE ms_agent_run
+           SET state = #{targetState},
+               error_code = #{errorCode},
+               error_message = #{errorMessage},
+               version = version + 1,
+               updated_at = #{updatedAt},
+               finished_at = CASE
+                   WHEN #{targetState} IN ('COMPLETED', 'FAILED', 'CANCELLED', 'INTERRUPTED')
+                       THEN #{updatedAt}
+                   ELSE finished_at
+               END
+         WHERE id = #{runId}
+           AND state = #{expectedState}
+    </update>
+
+    <select id="selectForUpdate" resultType="com.lods.agent.infrastructure.model.run.AgentRunRow">
+        SELECT *
+        FROM ms_agent_run
+        WHERE id = #{runId}
+        FOR UPDATE
+    </select>
+
+    <update id="updateLastEventSeq">
+        UPDATE ms_agent_run
+           SET last_event_seq = #{seq},
+               updated_at = #{updatedAt}
+         WHERE id = #{runId}
+    </update>
+
+</mapper>

@@ -1,5 +1,6 @@
 package com.lods.agent.infrastructure.model.run;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Getter;
@@ -16,7 +17,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @TableName("ms_agent_run")
 public class AgentRunRow {
-    @TableId
+    @TableId(type = IdType.INPUT)
     private String id;
     private String sessionId;
     private String turnId;

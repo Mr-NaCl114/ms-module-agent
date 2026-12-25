@@ -3,6 +3,7 @@ package com.lods.agent.infrastructure.eventstream;
 import com.lods.agent.application.model.run.RunEventResult;
 import com.lods.agent.application.model.run.RunEventSubscriptionCommand;
 import com.lods.agent.application.port.AgentRunEventBrokerPort;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -22,7 +23,7 @@ public class SseRunEventBroker implements AgentRunEventBrokerPort {
     @Override
     public void publish(RunEventResult event) {
         List<Consumer<RunEventResult>> runListeners = listeners.get(event.getRunId());
-        if (runListeners == null) {
+        if (ObjectUtils.isEmpty(runListeners)) {
             return;
         }
         for (Consumer<RunEventResult> listener : runListeners) {
@@ -39,7 +40,7 @@ public class SseRunEventBroker implements AgentRunEventBrokerPort {
         runListeners.add(listener);
         return () -> {
             runListeners.remove(listener);
-            if (runListeners.isEmpty()) {
+            if (ObjectUtils.isEmpty(runListeners)) {
                 listeners.remove(command.getRunId(), runListeners);
             }
         };

@@ -1,5 +1,6 @@
 package com.lods.agent.infrastructure.model.turn;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Getter;
@@ -16,11 +17,9 @@ import java.time.Instant;
 @NoArgsConstructor
 @TableName("ms_agent_turn")
 public class AgentTurnRow {
-    @TableId
+    @TableId(type = IdType.INPUT)
     private String id;
     private String sessionId;
-    private String idempotencyKey;
-    private String requestHash;
     private String content;
     private String status;
     private String runId;

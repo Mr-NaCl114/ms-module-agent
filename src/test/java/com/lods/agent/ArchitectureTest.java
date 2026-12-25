@@ -5,8 +5,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.*;
 
 /**
  * Agent 模块分层依赖门禁。
@@ -69,4 +68,13 @@ class ArchitectureTest {
                     .areAnnotatedWith(org.apache.ibatis.annotations.Mapper.class)
                     .should()
                     .resideInAPackage("..infrastructure.repo.mapper..");
+
+    @ArchTest
+    static final ArchRule transactions_stay_in_application_layer =
+            noMethods()
+                    .that()
+                    .areDeclaredInClassesThat()
+                    .resideInAPackage("..infrastructure..")
+                    .should()
+                    .beAnnotatedWith(org.springframework.transaction.annotation.Transactional.class);
 }

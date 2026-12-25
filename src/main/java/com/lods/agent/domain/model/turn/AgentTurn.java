@@ -17,8 +17,6 @@ import java.time.Instant;
 public class AgentTurn {
     private String id;
     private String sessionId;
-    private String idempotencyKey;
-    private String requestHash;
     private String content;
     private TurnStatus status;
     private String runId;

@@ -11,7 +11,6 @@ import com.lods.agent.infrastructure.repo.mapper.AgentSessionMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -49,7 +48,7 @@ public class AgentSessionRepositoryImpl implements AgentSessionRepository {
                 command.getSessionId(),
                 command.getOwnerUserId(),
                 command.getRunId(),
-                Instant.now()) == 1;
+                command.getOccurredAt()) == 1;
     }
 
     @Override
@@ -57,6 +56,6 @@ public class AgentSessionRepositoryImpl implements AgentSessionRepository {
         return mapper.releaseRun(
                 command.getSessionId(),
                 command.getRunId(),
-                Instant.now()) == 1;
+                command.getOccurredAt()) == 1;
     }
 }

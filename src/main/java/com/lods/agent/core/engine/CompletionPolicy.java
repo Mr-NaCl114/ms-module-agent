@@ -31,12 +31,10 @@ public class CompletionPolicy {
         return AgentExecutionOutcome.builder()
                 .status(AgentExecutionStatus.FAILED)
                 .errorCode(code)
-                .errorMessage(detail == null || detail.isBlank() ? code : truncate(detail))
+                .errorMessage(detail == null || detail.isBlank()
+                        ? code
+                        : detail.length() <= 500 ? detail : detail.substring(0, 500))
                 .usage(usage)
                 .build();
-    }
-
-    private String truncate(String value) {
-        return value.length() <= 500 ? value : value.substring(0, 500);
     }
 }

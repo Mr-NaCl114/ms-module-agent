@@ -13,12 +13,18 @@ import com.lods.agent.core.port.AgentEventSink;
 import com.lods.agent.core.port.AgentModelInvocationPort;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AgentExecutionEngineTest {
+
+    private static final Clock CLOCK =
+            Clock.fixed(Instant.parse("2026-12-24T10:20:30Z"), ZoneOffset.UTC);
 
     @Test
     void emitsLifecycleEventsAroundModelPort() {
@@ -28,13 +34,16 @@ class AgentExecutionEngineTest {
                 .text("hello")
                 .finishReason(AgentModelFinishReason.COMPLETED)
                 .build();
-        AgentExecutionEngine engine = new AgentExecutionEngine(port, new CompletionPolicy());
+        AgentExecutionEngine engine =
+                new AgentExecutionEngine(port, new CompletionPolicy(), CLOCK);
 
         AgentExecutionOutcome outcome = engine.execute(command(sink));
 
         assertThat(outcome.getStatus()).isEqualTo(AgentExecutionStatus.COMPLETED);
         assertThat(events).extracting(AgentCoreEvent::getType)
                 .containsExactly(AgentCoreEventType.MODEL_CALL_STARTED, AgentCoreEventType.MODEL_COMPLETED);
+        assertThat(events).allSatisfy(event ->
+                assertThat(event.getOccurredAt().getNano()).isZero());
     }
 
     @Test
@@ -44,7 +53,8 @@ class AgentExecutionEngineTest {
                 command -> {
                     throw new IllegalStateException("provider unavailable");
                 },
-                new CompletionPolicy());
+                new CompletionPolicy(),
+                CLOCK);
 
         AgentExecutionOutcome outcome = engine.execute(command(events::add));
 
@@ -62,7 +72,6 @@ class AgentExecutionEngineTest {
                 .turnId("turn-1")
                 .userInput("hello")
                 .systemPrompt("system")
-                .demoToolEnabled(true)
                 .eventSink(sink)
                 .build();
     }

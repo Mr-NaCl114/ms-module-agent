@@ -3,8 +3,9 @@ package com.lods.agent.infrastructure.config;
 import com.lods.agent.application.model.run.AgentDefinitionResult;
 import com.lods.agent.application.port.AgentDefinitionPort;
 import com.lods.agent.domain.exception.AgentErrorCode;
-import com.lods.agent.domain.exception.AgentException;
+import com.lods.types.error.ProjectException;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,16 +20,14 @@ public class AgentDefinitionPropertiesAdapter implements AgentDefinitionPort {
     @Override
     public AgentDefinitionResult resolve(String agentCode) {
         AgentProperties.DefinitionProperties definition = properties.getDefinition();
-        if (agentCode != null
-                && !agentCode.isBlank()
+        if (StringUtils.isNotBlank(agentCode)
                 && !definition.getAgentCode().equals(agentCode)) {
-            throw new AgentException(AgentErrorCode.PARAMETER_INVALID, "未知的 Agent 定义");
+            throw ProjectException.of(AgentErrorCode.PARAMETER_INVALID, "未知的 Agent 定义");
         }
         return AgentDefinitionResult.builder()
                 .agentCode(definition.getAgentCode())
                 .systemPrompt(definition.getSystemPrompt())
                 .toolPrompt(definition.getToolPrompt())
-                .demoToolEnabled(definition.getDemoToolEnabled())
                 .build();
     }
 }

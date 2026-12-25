@@ -4,6 +4,13 @@ server:
 spring:
   application:
     name: ms-module-agent
+  cloud:
+    nacos:
+      server-addr: ${MS_NACOS_ADDR:127.0.0.1:28848}
+      username: ${MS_NACOS_USERNAME:nacos}
+      password: ${MS_NACOS_PASSWORD:7891919}
+      discovery:
+        namespace: ${MS_NACOS_NAMESPACE:MathStreak}
   datasource:
     url: jdbc:mysql://${MS_MYSQL_HOST:127.0.0.1}:${MS_MYSQL_PORT:23306}/${MS_AGENT_DB_NAME:ms_agent}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
     username: ${MS_DB_USERNAME:root}
@@ -37,6 +44,7 @@ spring:
           continue-on-error: false
 
 mybatis-plus:
+  mapper-locations: classpath*:com/lods/agent/infrastructure/repo/mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
   global-config:
@@ -54,4 +62,3 @@ ms:
       agent-code: ${MS_AGENT_CODE:math-assistant}
       system-prompt: ${MS_AGENT_SYSTEM_PROMPT:你是 MathStreak 的数学学习助手。请准确、简洁地回答用户问题，并在需要时使用提供的工具。}
       tool-prompt: ${MS_AGENT_TOOL_PROMPT:工具只用于获取确定性的辅助信息；不得编造工具结果。}
-      demo-tool-enabled: ${MS_AGENT_DEMO_TOOL_ENABLED:true}

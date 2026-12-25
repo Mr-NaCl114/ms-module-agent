@@ -13,5 +13,9 @@ public enum RunEventType {
     MODEL_COMPLETED,
     MODEL_FAILED,
     RUN_COMPLETED,
-    RUN_FAILED
+    RUN_FAILED;
+
+    public boolean isTerminal() {
+        return this == RUN_COMPLETED || this == RUN_FAILED;
+    }
 }

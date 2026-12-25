@@ -18,4 +18,5 @@ public class TurnAcceptedResult {
     private String runId;
     private TurnStatus status;
     private String eventsUrl;
+    private boolean dispatchRequired;
 }

@@ -21,12 +21,10 @@ public class AgentSessionApplicationService {
     private final ApplicationAssembler assembler;
 
     public SessionResult create(CreateSessionCommand command) {
-        String agentCode = command.getAgentCode();
-        if (agentCode == null || agentCode.isBlank()) {
-            AgentDefinitionResult definition = definitionPort.resolve(null);
-            agentCode = definition.getAgentCode();
-        }
-        CreateSessionCommand normalized = command.toBuilder().agentCode(agentCode).build();
+        AgentDefinitionResult definition = definitionPort.resolve(command.getAgentCode());
+        CreateSessionCommand normalized = command.toBuilder()
+                .agentCode(definition.getAgentCode())
+                .build();
         return assembler.toSessionResult(
                 sessionDomainService.create(assembler.toCreateSessionCommand(normalized)));
     }

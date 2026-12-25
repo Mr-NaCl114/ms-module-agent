@@ -15,5 +15,4 @@ public class AgentDefinitionResult {
     private String agentCode;
     private String systemPrompt;
     private String toolPrompt;
-    private Boolean demoToolEnabled;
 }

@@ -4,8 +4,6 @@ import com.lods.agent.application.model.session.SessionResult;
 import com.lods.agent.application.model.turn.TurnAcceptedResult;
 import com.lods.agent.application.service.session.AgentSessionApplicationService;
 import com.lods.agent.application.service.turn.AgentTurnApplicationService;
-import com.lods.agent.domain.exception.AgentErrorCode;
-import com.lods.agent.domain.exception.AgentException;
 import com.lods.agent.interfaces.assembler.InterfaceAssembler;
 import com.lods.agent.interfaces.model.session.SessionCreateInput;
 import com.lods.agent.interfaces.model.session.SessionCreateRequest;
@@ -34,10 +32,10 @@ public class SessionController {
 
     @PostMapping
     public DataResponse<SessionView> createSession(
-            @RequestHeader(value = "X-MS-User-Id", required = false) Long userId,
+            @RequestHeader("X-MS-User-Id") Long userId,
             @Valid @RequestBody SessionCreateRequest request) {
         SessionCreateInput input = SessionCreateInput.builder()
-                .userId(requireUser(userId))
+                .userId(userId)
                 .agentCode(request.getAgentCode())
                 .build();
         SessionResult result =
@@ -47,29 +45,17 @@ public class SessionController {
 
     @PostMapping("/{sessionId}/turns")
     public ResponseEntity<DataResponse<TurnAcceptedView>> acceptTurn(
-            @RequestHeader(value = "X-MS-User-Id", required = false) Long userId,
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestHeader("X-MS-User-Id") Long userId,
             @PathVariable String sessionId,
             @Valid @RequestBody TurnCreateRequest request) {
-        if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 128) {
-            throw new AgentException(AgentErrorCode.PARAMETER_INVALID, "Idempotency-Key");
-        }
         TurnCreateInput input = TurnCreateInput.builder()
-                .userId(requireUser(userId))
+                .userId(userId)
                 .sessionId(sessionId)
-                .idempotencyKey(idempotencyKey)
                 .content(request.getContent())
                 .build();
         TurnAcceptedResult result =
                 turnApplicationService.accept(assembler.toAcceptTurnCommand(input));
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(DataResponse.success(assembler.toTurnAcceptedView(result)));
-    }
-
-    private Long requireUser(Long userId) {
-        if (userId == null || userId <= 0) {
-            throw new AgentException(AgentErrorCode.PRINCIPAL_MISSING);
-        }
-        return userId;
     }
 }

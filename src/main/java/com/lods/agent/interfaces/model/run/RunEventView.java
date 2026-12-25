@@ -16,7 +16,6 @@ import java.util.Map;
 @ToString
 public class RunEventView {
     private Integer schemaVersion;
-    private String eventId;
     private String runId;
     private Long seq;
     private String type;

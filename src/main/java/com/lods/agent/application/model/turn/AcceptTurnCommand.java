@@ -14,6 +14,5 @@ import lombok.*;
 public class AcceptTurnCommand {
     private Long ownerUserId;
     private String sessionId;
-    private String idempotencyKey;
     private String content;
 }

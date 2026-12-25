@@ -1,7 +1,6 @@
 package com.lods.agent.infrastructure.repo;
 
 import com.lods.agent.domain.exception.AgentErrorCode;
-import com.lods.agent.domain.exception.AgentException;
 import com.lods.agent.domain.model.run.AgentRunEvent;
 import com.lods.agent.domain.model.run.AgentRunEventCursorQuery;
 import com.lods.agent.domain.model.run.AppendAgentRunEventCommand;
@@ -11,12 +10,12 @@ import com.lods.agent.infrastructure.model.run.AgentRunEventRow;
 import com.lods.agent.infrastructure.model.run.AgentRunRow;
 import com.lods.agent.infrastructure.repo.mapper.AgentRunEventMapper;
 import com.lods.agent.infrastructure.repo.mapper.AgentRunMapper;
+import com.lods.types.error.ProjectException;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * 运行事件仓储实现，通过锁 Run 行分配单调递增序号并写入事件表。
@@ -30,15 +29,13 @@ public class AgentRunEventRepositoryImpl implements AgentRunEventRepository {
     private final PersistenceAssembler assembler;
 
     @Override
-    @Transactional
     public AgentRunEvent append(AppendAgentRunEventCommand command) {
         AgentRunRow run = runMapper.selectForUpdate(command.getRunId());
-        if (run == null) {
-            throw new AgentException(AgentErrorCode.RUN_NOT_FOUND);
+        if (ObjectUtils.isEmpty(run)) {
+            throw ProjectException.of(AgentErrorCode.RUN_NOT_FOUND);
         }
-        long seq = (run.getLastEventSeq() == null ? 0L : run.getLastEventSeq()) + 1L;
+        long seq = ObjectUtils.defaultIfNull(run.getLastEventSeq(), 0L) + 1L;
         AgentRunEvent event = AgentRunEvent.builder()
-                .eventId(UUID.randomUUID().toString())
                 .runId(command.getRunId())
                 .seq(seq)
                 .type(command.getType())
