@@ -29,6 +29,9 @@ public class AgentRunEventApplicationService {
     private final AgentRunEventBrokerPort brokerPort;
 
     public RunEventResult append(AppendRunEventCommand command) {
+        if (command.getSeq() == null) {
+            command.setSeq(nextSequence(command.getRunId()));
+        }
         RunEventResult result = eventMutationService.append(command);
         publish(result);
         return result;
@@ -36,6 +39,10 @@ public class AgentRunEventApplicationService {
 
     public void publish(RunEventResult result) {
         brokerPort.publish(result);
+    }
+
+    public long nextSequence(String runId) {
+        return brokerPort.nextSequence(runId);
     }
 
     public List<RunEventResult> replay(RunEventCursorQuery query) {
@@ -58,7 +65,8 @@ public class AgentRunEventApplicationService {
                 .build());
         long initialCursor = ObjectUtils.defaultIfNull(query.getAfterSeq(), 0L);
         AtomicLong deliveredSeq = new AtomicLong(initialCursor);
-        AtomicBoolean replaying = new AtomicBoolean(true);
+        AtomicBoolean buffering = new AtomicBoolean(true);
+        Object deliveryLock = new Object();
         Queue<RunEventResult> liveBuffer = new ConcurrentLinkedQueue<>();
         Consumer<RunEventResult> deduplicated = event -> {
             if (ObjectUtils.isEmpty(event.getSeq())) {
@@ -73,27 +81,59 @@ public class AgentRunEventApplicationService {
                 listener.accept(event);
             }
         };
-        AutoCloseable subscription = brokerPort.subscribe(
+        RunEventBrokerSubscription subscription = brokerPort.subscribe(
                 RunEventSubscriptionCommand.builder()
                         .runId(query.getRunId())
                         .afterSeq(initialCursor)
                         .build(),
                 event -> {
-                    if (replaying.get()) {
-                        liveBuffer.add(event);
-                    } else {
-                        deduplicated.accept(event);
+                    synchronized (deliveryLock) {
+                        if (buffering.get()) {
+                            liveBuffer.add(event);
+                        } else {
+                            deduplicated.accept(event);
+                        }
                     }
                 });
-        replay(RunEventCursorQuery.builder()
-                .runId(query.getRunId())
-                .afterSeq(initialCursor)
-                .build()).forEach(deduplicated);
-        replaying.set(false);
-        RunEventResult buffered;
-        while ((buffered = liveBuffer.poll()) != null) {
-            deduplicated.accept(buffered);
+        int historyStart = subscription.isHistoryComplete()
+                ? historyStart(subscription.getHistory(), initialCursor)
+                : -1;
+        if (historyStart >= 0) {
+            subscription.getHistory()
+                    .subList(historyStart, subscription.getHistory().size())
+                    .forEach(deduplicated);
+        } else {
+            replay(RunEventCursorQuery.builder()
+                    .runId(query.getRunId())
+                    .afterSeq(initialCursor)
+                    .build()).forEach(deduplicated);
         }
-        return subscription;
+        synchronized (deliveryLock) {
+            RunEventResult buffered;
+            while ((buffered = liveBuffer.poll()) != null) {
+                if (historyStart >= 0 || buffered.getSeq() != null) {
+                    deduplicated.accept(buffered);
+                }
+            }
+            buffering.set(false);
+        }
+        return subscription.getClose();
+    }
+
+    private int historyStart(List<RunEventResult> history, long afterSeq) {
+        if (history.isEmpty()) {
+            return -1;
+        }
+        if (afterSeq == 0L) {
+            return 0;
+        }
+        int start = -1;
+        for (int index = 0; index < history.size(); index++) {
+            Long seq = history.get(index).getSeq();
+            if (seq != null && seq <= afterSeq) {
+                start = index + 1;
+            }
+        }
+        return start;
     }
 }

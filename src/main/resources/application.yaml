@@ -26,7 +26,7 @@ spring:
   ai:
     openai:
       base-url: ${MS_AI_BASE_URL:https://api.deepseek.com/v1}
-      api-key: ${MS_AI_API_KEY:sk-b411ebff129248a69adf84072d85b9e7}
+      api-key: ${MS_AI_API_KEY:sk-762001a2c6fe4166ba847d42e92659b7}
       chat:
         api: responses
       responses:

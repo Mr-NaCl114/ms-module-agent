@@ -2,11 +2,10 @@ package com.lods.agent.interfaces.model.run;
 
 import lombok.*;
 
-import java.time.Instant;
 import java.util.Map;
 
 /**
- * SSE 事件统一包络，客户端按 seq 去重并可断线重放。
+ * SSE 事件统一包络；持久事件按 seq 去重并可断线回放。
  */
 @Getter
 @Builder
@@ -19,6 +18,5 @@ public class RunEventView {
     private String runId;
     private Long seq;
     private String type;
-    private Instant occurredAt;
     private Map<String, Object> data;
 }

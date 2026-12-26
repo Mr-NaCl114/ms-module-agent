@@ -6,9 +6,8 @@ import com.lods.types.error.ProjectException;
 import com.lods.types.response.BaseResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -29,10 +28,9 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 /**
  * Agent HTTP 异常出口，把领域与基础设施异常统一转为受控响应。
  */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
-    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ProjectException.class)
     public ResponseEntity<BaseResponse> handleProjectException(ProjectException exception) {

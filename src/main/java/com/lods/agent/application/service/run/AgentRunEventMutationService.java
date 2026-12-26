@@ -33,6 +33,7 @@ public class  AgentRunEventMutationService {
                 : command.getPayload();
         AgentRunEvent event = eventDomainService.append(AppendAgentRunEventCommand.builder()
                 .runId(command.getRunId())
+                .seq(command.getSeq())
                 .type(command.getType())
                 .payload(codecPort.encode(payload))
                 .occurredAt(ObjectUtils.isEmpty(command.getOccurredAt())

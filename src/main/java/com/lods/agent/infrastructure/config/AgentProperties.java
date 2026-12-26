@@ -30,8 +30,8 @@ public class AgentProperties {
     @Getter
     @Setter
     public static class DefinitionProperties {
-        private String agentCode = "math-assistant";
-        private String systemPrompt = "你是 MathStreak 的数学学习助手。";
-        private String toolPrompt = "只使用工具返回的事实，不得编造工具结果。";
+        private String agentCode = "";
+        private String systemPrompt = "";
+        private String toolPrompt = "";
     }
 }

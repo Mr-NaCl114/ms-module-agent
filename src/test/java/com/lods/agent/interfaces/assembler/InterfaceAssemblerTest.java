@@ -3,13 +3,12 @@ package com.lods.agent.interfaces.assembler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lods.agent.application.model.run.RunEventResult;
 import com.lods.agent.application.model.session.SessionResult;
-import com.lods.agent.model.run.RunEventType;
 import com.lods.agent.interfaces.model.run.RunEventView;
 import com.lods.agent.interfaces.model.session.SessionView;
+import com.lods.agent.model.run.RunEventType;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
-import java.time.Instant;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,12 +36,12 @@ class InterfaceAssemblerTest {
                 .runId("run-1")
                 .seq(3L)
                 .type(RunEventType.MODEL_TEXT_DELTA)
-                .occurredAt(Instant.parse("2026-12-25T01:02:03Z"))
                 .data(Map.of("delta", "hello"))
                 .build());
 
         assertThat(new ObjectMapper().findAndRegisterModules().writeValueAsString(view))
                 .contains("\"seq\":3")
-                .doesNotContain("\"eventId\"");
+                .doesNotContain("\"eventId\"")
+                .doesNotContain("\"occurredAt\"");
     }
 }

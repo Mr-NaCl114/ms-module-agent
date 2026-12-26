@@ -16,6 +16,7 @@ import java.time.Instant;
 @ToString
 public class AppendAgentRunEventCommand {
     private String runId;
+    private Long seq;
     private RunEventType type;
     private String payload;
     private Instant occurredAt;

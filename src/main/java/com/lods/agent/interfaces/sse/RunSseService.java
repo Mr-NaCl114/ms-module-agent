@@ -11,9 +11,8 @@ import com.lods.agent.interfaces.model.run.RunAccessInput;
 import com.lods.agent.interfaces.model.run.RunEventView;
 import com.lods.agent.model.run.RunState;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -30,11 +29,11 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * SSE 流投影服务：回放持久事件、跟随实时事件、发送心跳并在终态关闭连接。
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RunSseService {
 
-    private static final Logger log = LoggerFactory.getLogger(RunSseService.class);
     private static final Duration EMITTER_TIMEOUT = Duration.ofHours(2);
 
     private final AgentRunEventApplicationService eventApplicationService;
@@ -107,10 +106,13 @@ public class RunSseService {
             Runnable cleanup) {
         RunEventView view = assembler.toRunEventView(event);
         try {
-            emitter.send(SseEmitter.event()
-                    .id(String.valueOf(event.getSeq()))
+            var eventBuilder = SseEmitter.event()
                     .name(event.getType().name())
-                    .data(view, MediaType.APPLICATION_JSON));
+                    .data(view, MediaType.APPLICATION_JSON);
+            if (event.getSeq() != null) {
+                eventBuilder.id(String.valueOf(event.getSeq()));
+            }
+            emitter.send(eventBuilder);
             if (event.getType().isTerminal()) {
                 terminalSent.set(true);
                 cleanup.run();

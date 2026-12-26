@@ -23,6 +23,7 @@ public interface AgentCoreAssembler {
     AgentExecutionCommand toExecutionCommand(AgentExecutionStartCommand command);
 
     @Mapping(target = "payload", source = ".")
+    @Mapping(target = "seq", ignore = true)
     AppendRunEventCommand toAppendRunEventCommand(AgentCoreEvent event);
 
     RunEventPayload toRunEventPayload(AgentCoreEvent event);

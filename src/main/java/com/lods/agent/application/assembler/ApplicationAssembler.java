@@ -61,10 +61,12 @@ public interface ApplicationAssembler {
 
     @Mapping(target = "type", source = "eventType")
     @Mapping(target = "payload", source = "eventPayload")
+    @Mapping(target = "seq", ignore = true)
     AppendRunEventCommand toRunStartedEventCommand(AgentRunStartCommand command);
 
     @Mapping(target = "type", source = "eventType")
     @Mapping(target = "payload", source = "command")
+    @Mapping(target = "seq", ignore = true)
     AppendRunEventCommand toRunFinishedEventCommand(
             AgentRunFinalizationCommand command);
 

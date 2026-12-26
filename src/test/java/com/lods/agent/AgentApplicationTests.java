@@ -166,7 +166,15 @@ class AgentApplicationTests {
                 .contains("工具返回：hello")
                 .contains("RUN_COMPLETED")
                 .doesNotContain("\"eventId\"")
-                .doesNotContainPattern("\"occurredAt\":\"[^\"]*\\.[0-9]+Z\"");
+                .doesNotContain("\"occurredAt\"");
+        List<String> eventIds = streamResponse.body().lines()
+                .filter(line -> line.startsWith("id:"))
+                .map(line -> line.substring(3).trim())
+                .toList();
+        assertThat(eventIds)
+                .isNotEmpty()
+                .doesNotHaveDuplicates()
+                .allMatch(id -> id.matches("\\d+"));
 
         JsonNode run = getJson("/api/ai/runs/" + runId, OWNER_USER_ID);
         assertThat(run.path("data").path("state").asText()).isEqualTo("COMPLETED");
@@ -201,6 +209,12 @@ class AgentApplicationTests {
                 "SELECT COUNT(*) FROM ms_agent_run_event WHERE run_id = ?",
                 Long.class,
                 runId)).isPositive();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT COUNT(*)
+                  FROM ms_agent_run_event
+                 WHERE run_id = ?
+                   AND type = 'MODEL_TEXT_DELTA'
+                """, Long.class, runId)).isEqualTo(1L);
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT MIN(seq) FROM ms_agent_run_event WHERE run_id = ?",
                 Long.class,

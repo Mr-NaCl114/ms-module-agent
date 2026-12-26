@@ -1,5 +1,6 @@
 package com.lods.agent.application.port;
 
+import com.lods.agent.application.model.run.RunEventBrokerSubscription;
 import com.lods.agent.application.model.run.RunEventResult;
 import com.lods.agent.application.model.run.RunEventSubscriptionCommand;
 
@@ -12,5 +13,9 @@ public interface AgentRunEventBrokerPort {
 
     void publish(RunEventResult event);
 
-    AutoCloseable subscribe(RunEventSubscriptionCommand command, Consumer<RunEventResult> listener);
+    long nextSequence(String runId);
+
+    RunEventBrokerSubscription subscribe(
+            RunEventSubscriptionCommand command,
+            Consumer<RunEventResult> listener);
 }

@@ -34,7 +34,10 @@ public class AgentRunEventRepositoryImpl implements AgentRunEventRepository {
         if (ObjectUtils.isEmpty(run)) {
             throw ProjectException.of(AgentErrorCode.RUN_NOT_FOUND);
         }
-        long seq = ObjectUtils.defaultIfNull(run.getLastEventSeq(), 0L) + 1L;
+        long nextSeq = ObjectUtils.getIfNull(run.getLastEventSeq(), 0L) + 1L;
+        long seq = Math.max(
+                nextSeq,
+                ObjectUtils.getIfNull(command.getSeq(), nextSeq));
         AgentRunEvent event = AgentRunEvent.builder()
                 .runId(command.getRunId())
                 .seq(seq)

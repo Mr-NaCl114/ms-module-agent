@@ -17,6 +17,7 @@ import java.time.Instant;
 @AllArgsConstructor
 public class AppendRunEventCommand {
     private String runId;
+    private Long seq;
     private RunEventType type;
     private RunEventPayload payload;
     private Instant occurredAt;

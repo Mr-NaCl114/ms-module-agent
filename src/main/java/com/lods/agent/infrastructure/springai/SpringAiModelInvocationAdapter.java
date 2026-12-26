@@ -116,7 +116,7 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
         String text = response.getResult().getOutput().getText();
         String category = ObjectUtils.isEmpty(response.getResult().getMetadata())
                 || ObjectUtils.isEmpty(
-                        response.getResult().getMetadata().getFinishReasonCategory())
+                response.getResult().getMetadata().getFinishReasonCategory())
                 ? "OTHER"
                 : response.getResult().getMetadata().getFinishReasonCategory().name();
         AgentModelFinishReason finishReason = switch (category) {
