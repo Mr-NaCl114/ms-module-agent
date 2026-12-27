@@ -16,10 +16,13 @@ import org.springframework.ai.chat.client.ChatClientMessageAggregator;
 import org.springframework.ai.chat.client.ChatClientResponse;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.session.advisor.SessionAdvisors;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -48,7 +51,7 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
                 .system(command.getSystemPrompt())
                 .user(command.getUserInput())
                 .advisors(SessionAdvisors.session(command.getSessionId()))
-                .tools(functionToolRegistrar)
+                .tools(eventAwareToolProvider())
                 .toolContext(toolContext(command));
 
         AtomicReference<ChatClientResponse> aggregated = new AtomicReference<>();
@@ -69,6 +72,12 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
                     .build();
         }
         return toModelResponse(finalResponse.chatResponse());
+    }
+
+    private ToolCallbackProvider eventAwareToolProvider() {
+        return () -> Arrays.stream(functionToolRegistrar.getToolCallbacks())
+                .map(callback -> new EventAwareToolCallback(callback, clock))
+                .toArray(ToolCallback[]::new);
     }
 
     private Map<String, Object> toolContext(AgentModelInvocationCommand command) {

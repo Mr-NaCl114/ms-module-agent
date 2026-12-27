@@ -21,6 +21,7 @@ public class AgentCoreEvent {
     private Instant occurredAt;
     private String toolName;
     private String toolCallId;
+    private String toolResult;
     private String delta;
     private String finalText;
     private String errorCode;

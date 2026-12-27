@@ -556,8 +556,8 @@ class AgentApplicationTests {
         }
 
         @Bean
-        TestEchoTool testEchoTool(Clock clock) {
-            return new TestEchoTool(clock);
+        TestEchoTool testEchoTool() {
+            return new TestEchoTool();
         }
     }
 }

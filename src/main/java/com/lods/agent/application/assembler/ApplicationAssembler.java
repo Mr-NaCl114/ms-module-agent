@@ -73,6 +73,7 @@ public interface ApplicationAssembler {
     @Mapping(target = "delta", ignore = true)
     @Mapping(target = "toolName", ignore = true)
     @Mapping(target = "toolCallId", ignore = true)
+    @Mapping(target = "toolResult", ignore = true)
     RunEventPayload toRunEventPayload(AgentRunFinalizationCommand command);
 
 }

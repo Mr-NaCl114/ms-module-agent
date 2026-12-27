@@ -46,7 +46,7 @@ public class AgentRunEventApplicationService {
     }
 
     public List<RunEventResult> replay(RunEventCursorQuery query) {
-        long afterSeq = ObjectUtils.defaultIfNull(query.getAfterSeq(), 0L);
+        long afterSeq = ObjectUtils.getIfNull(query.getAfterSeq(), 0L);
         return eventDomainService.findAfter(AgentRunEventCursorQuery.builder()
                         .runId(query.getRunId())
                         .afterSeq(afterSeq)
@@ -63,7 +63,7 @@ public class AgentRunEventApplicationService {
                 .runId(query.getRunId())
                 .ownerUserId(query.getOwnerUserId())
                 .build());
-        long initialCursor = ObjectUtils.defaultIfNull(query.getAfterSeq(), 0L);
+        long initialCursor = ObjectUtils.getIfNull(query.getAfterSeq(), 0L);
         AtomicLong deliveredSeq = new AtomicLong(initialCursor);
         AtomicBoolean buffering = new AtomicBoolean(true);
         Object deliveryLock = new Object();

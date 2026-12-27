@@ -261,7 +261,7 @@ public class AgentRunExecutor {
         }
 
         private boolean isEmpty() {
-            return content.length() == 0;
+            return content.isEmpty();
         }
 
         private String text() {

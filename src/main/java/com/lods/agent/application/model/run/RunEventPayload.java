@@ -16,6 +16,7 @@ public class RunEventPayload {
     private String delta;
     private String toolName;
     private String toolCallId;
+    private String toolResult;
     private String finalText;
     private String errorCode;
     private String errorMessage;

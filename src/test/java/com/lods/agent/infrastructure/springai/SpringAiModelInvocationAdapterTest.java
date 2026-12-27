@@ -80,7 +80,7 @@ class SpringAiModelInvocationAdapterTest {
                         ToolCallingAdvisor.builder().toolCallingManager(manager))
                 .defaultAdvisors(SessionAdvisors.builder(sessionService).build())
                 .build();
-        TestEchoTool testEchoTool = new TestEchoTool(clock);
+        TestEchoTool testEchoTool = new TestEchoTool();
         FunctionToolRegistrar registrar =
                 new FunctionToolRegistrar(List.of(testEchoTool));
         SpringAiModelInvocationAdapter adapter =
@@ -114,6 +114,20 @@ class SpringAiModelInvocationAdapterTest {
                     assertThat(event.getSessionId()).isEqualTo("test-session");
                     assertThat(event.getRunId()).isEqualTo("test-run");
                     assertThat(event.getToolName()).isEqualTo(TestEchoTool.TOOL_NAME);
+                    assertThat(event.getToolCallId()).startsWith("tool-");
                 });
+        assertThat(events).filteredOn(event ->
+                        event.getType() == AgentCoreEventType.TOOL_STARTED
+                                || event.getType() == AgentCoreEventType.TOOL_COMPLETED)
+                .extracting(AgentCoreEvent::getToolCallId)
+                .containsOnly(events.stream()
+                        .filter(event -> event.getType() == AgentCoreEventType.TOOL_STARTED)
+                        .findFirst()
+                        .orElseThrow()
+                        .getToolCallId());
+        assertThat(events).filteredOn(event ->
+                        event.getType() == AgentCoreEventType.TOOL_COMPLETED)
+                .singleElement()
+                .satisfies(event -> assertThat(event.getToolResult()).contains("hello"));
     }
 }
