@@ -72,7 +72,8 @@ public class AgentRunExecutor {
         }
 
         AtomicReference<RunState> currentState = new AtomicReference<>(RunState.PREPARING);
-        RunTextBuffer pendingText = new RunTextBuffer();
+        StringBuilder pendingText = new StringBuilder();
+        AtomicReference<Instant> pendingTextOccurredAt = new AtomicReference<>();
         String sessionId = initial.getSessionId();
         String turnId = initial.getTurnId();
         try {
@@ -88,8 +89,12 @@ public class AgentRunExecutor {
                     .orElseThrow(() -> ProjectException.of(AgentErrorCode.RUN_NOT_FOUND));
             AgentSession session = sessionDomainService.requireById(sessionId);
             AgentDefinitionResult definition = definitionPort.resolve(session.getAgentCode());
-            AgentEventSink eventSink =
-                    event -> handleCoreEvent(runId, currentState, pendingText, event);
+            AgentEventSink eventSink = event -> handleCoreEvent(
+                    runId,
+                    currentState,
+                    pendingText,
+                    pendingTextOccurredAt,
+                    event);
             String systemPrompt = StringUtils.isBlank(definition.getToolPrompt())
                     ? definition.getSystemPrompt()
                     : definition.getSystemPrompt() + "\n\n" + definition.getToolPrompt();
@@ -143,13 +148,15 @@ public class AgentRunExecutor {
     private void handleCoreEvent(
             String runId,
             AtomicReference<RunState> currentState,
-            RunTextBuffer pendingText,
+            StringBuilder pendingText,
+            AtomicReference<Instant> pendingTextOccurredAt,
             AgentCoreEvent event) {
         if (event.getType() == AgentCoreEventType.MODEL_TEXT_DELTA) {
             String delta = event.getDelta();
             if (StringUtils.isNotEmpty(delta)) {
                 long seq = eventService.nextSequence(runId);
-                pendingText.append(delta, event.getOccurredAt());
+                pendingText.append(delta);
+                pendingTextOccurredAt.set(event.getOccurredAt());
                 eventService.publish(RunEventResult.builder()
                         .runId(runId)
                         .seq(seq)
@@ -160,7 +167,7 @@ public class AgentRunExecutor {
             }
             return;
         }
-        flushPendingText(runId, currentState, pendingText);
+        flushPendingText(runId, currentState, pendingText, pendingTextOccurredAt);
         RunState expected = currentState.get();
         RunState target = resolveEventState(expected, event.getType());
         AppendRunEventCommand eventCommand =
@@ -181,7 +188,8 @@ public class AgentRunExecutor {
     private void flushPendingText(
             String runId,
             AtomicReference<RunState> currentState,
-            RunTextBuffer pendingText) {
+            StringBuilder pendingText,
+            AtomicReference<Instant> pendingTextOccurredAt) {
         if (pendingText.isEmpty()) {
             return;
         }
@@ -194,12 +202,13 @@ public class AgentRunExecutor {
                         .seq(seq)
                         .type(RunEventType.MODEL_TEXT_DELTA)
                         .payload(RunEventPayload.builder()
-                                .delta(pendingText.text())
+                                .delta(pendingText.toString())
                                 .build())
-                        .occurredAt(pendingText.lastOccurredAt())
+                        .occurredAt(pendingTextOccurredAt.get())
                         .build())
                 .build());
-        pendingText.clear();
+        pendingText.setLength(0);
+        pendingTextOccurredAt.set(null);
     }
 
     private RunState resolveEventState(RunState current, AgentCoreEventType eventType) {
@@ -248,33 +257,5 @@ public class AgentRunExecutor {
         RunEventResult result = runTransactionService.finalizeRun(command);
         currentState.set(command.getTargetState());
         eventService.publish(result);
-    }
-
-    private static final class RunTextBuffer {
-
-        private final StringBuilder content = new StringBuilder();
-        private Instant lastOccurredAt;
-
-        private void append(String delta, Instant occurredAt) {
-            content.append(delta);
-            lastOccurredAt = occurredAt;
-        }
-
-        private boolean isEmpty() {
-            return content.isEmpty();
-        }
-
-        private String text() {
-            return content.toString();
-        }
-
-        private Instant lastOccurredAt() {
-            return lastOccurredAt;
-        }
-
-        private void clear() {
-            content.setLength(0);
-            lastOccurredAt = null;
-        }
     }
 }
