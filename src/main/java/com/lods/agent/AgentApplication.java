@@ -8,6 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @SpringBootApplication(scanBasePackages = {
         "com.lods.agent",
         "com.lods.beans.tool"
+        // TODO:外置独立TOOL
 })
 @MapperScan("com.lods.agent.infrastructure.repo.mapper")
 @ConfigurationPropertiesScan

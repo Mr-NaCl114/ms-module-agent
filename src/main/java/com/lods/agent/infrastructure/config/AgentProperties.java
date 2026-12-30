@@ -19,6 +19,9 @@ public class AgentProperties {
     private ExecutorProperties executor = new ExecutorProperties();
     private DefinitionProperties definition = new DefinitionProperties();
 
+    /**
+     *  线程配置
+     */
     @Getter
     @Setter
     public static class ExecutorProperties {
@@ -30,7 +33,7 @@ public class AgentProperties {
     @Getter
     @Setter
     public static class DefinitionProperties {
-        private String agentCode = "";
+        private String agentCode = "SvmMath Solution";
         private String systemPrompt = "";
         private String toolPrompt = "";
     }
