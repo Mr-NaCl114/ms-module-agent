@@ -164,3 +164,15 @@ public class SpringAiModelInvocationAdapter implements AgentModelInvocationPort 
                 .build();
     }
 }
+
+/**
+ *
+ *     676767      676767
+ *   67                  67
+ *   67                  67
+ *     676767
+ *   67      67          67
+ *   67      67          67
+ *     676767            67
+ *
+ */
